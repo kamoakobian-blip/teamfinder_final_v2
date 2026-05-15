@@ -1,7 +1,9 @@
-from django.shortcuts import get_object_or_404, redirect
-from django.views.generic import ListView
+﻿from http import HTTPStatus
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
+from django.views.generic import ListView
+
 from projects.models import Project
 from .models import Favorite
 
@@ -12,21 +14,24 @@ class FavoriteListView(LoginRequiredMixin, ListView):
     context_object_name = "favorites"
 
     def get_queryset(self):
-        return Favorite.objects.filter(user=self.request.user).select_related("project")
+        return self.request.user.favorites.select_related("project")
 
 
 def add_favorite(request, project_id):
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Unauthorized"}, status=401)
-    project = get_object_or_404(Project, id=project_id)
-    favorite, created = Favorite.objects.get_or_create(
-        user=request.user, project=project
-    )
+        return JsonResponse({"error": "Unauthorized"}, status=HTTPStatus.UNAUTHORIZED)
+
+    project = Project.objects.filter(id=project_id).first()
+    if not project:
+        return JsonResponse({"error": "Project not found"}, status=HTTPStatus.NOT_FOUND)
+
+    favorite, created = request.user.favorites.get_or_create(project=project)
     return JsonResponse({"status": "added"})
 
 
 def remove_favorite(request, project_id):
     if not request.user.is_authenticated:
-        return JsonResponse({"error": "Unauthorized"}, status=401)
-    Favorite.objects.filter(user=request.user, project_id=project_id).delete()
+        return JsonResponse({"error": "Unauthorized"}, status=HTTPStatus.UNAUTHORIZED)
+
+    request.user.favorites.filter(project_id=project_id).delete()
     return JsonResponse({"status": "removed"})

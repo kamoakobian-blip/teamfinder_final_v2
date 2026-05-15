@@ -1,5 +1,6 @@
+﻿from django.conf import settings
 from django.db import models
-from django.conf import settings
+
 from projects.models import Project
 
 
@@ -16,6 +17,7 @@ class Favorite(models.Model):
         unique_together = ("user", "project")
         verbose_name = "Избранное"
         verbose_name_plural = "Избранные проекты"
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.user} -> {self.project}"
